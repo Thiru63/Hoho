@@ -26,7 +26,7 @@ jobs:
               fi
               echo "Restored app/google-services.json from GitHub secret."
             else
-              echo "::error::Missing app/google-services.json! Upload app/google-services.json to your PRIVATE repo (inside the app/ folder) OR add its contents as a GitHub Actions secret named GOOGLE_SERVICES_JSON."
+              echo "::error::Missing app/google-services.json! Add its contents as a GitHub Actions secret named GOOGLE_SERVICES_JSON or upload app/google-services.json to your PRIVATE repo."
               exit 1
             fi
           fi
@@ -37,22 +37,36 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Restore and verify Firebase-matched signing keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d ' \r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64 file."
+          elif [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > debug.keystore
+            echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+          else
+            echo "::error::Missing debug.keystore.base64! Google Sign-In requires the exact project keystore whose SHA-1 matches app/google-services.json. Copy debug.keystore.base64 from AI Studio Code view into your repo OR add its contents as a GitHub Actions secret named DEBUG_KEYSTORE_BASE64."
+            exit 1
+          fi
+
+          KEYSTORE_SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey \
+            | awk '/SHA1:/ {gsub(":", "", $2); print tolower($2); exit}')
+          echo "Keystore SHA-1: $KEYSTORE_SHA1"
+
+          if ! grep -qi "$KEYSTORE_SHA1" app/google-services.json; then
+            echo "::error::Keystore SHA-1 ($KEYSTORE_SHA1) does NOT match any certificate_hash in app/google-services.json! Google Sign-In will fail on mobile until the matching debug.keystore.base64 is used or this SHA-1 is added in Firebase Console."
+            exit 1
+          fi
+          echo "Verified: Keystore SHA-1 matches app/google-services.json."
+
       - name: Accept Android SDK licenses
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          fi
-
-      - name: Prepare signing keystore
-        run: |
-          if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          else
-            keytool -genkeypair -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
           fi
 
       - name: Set up Gradle 9.3.1

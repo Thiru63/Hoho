@@ -121,11 +121,24 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type received.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(AUTH_TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val detail = e.message.orEmpty()
+            Log.w(AUTH_TAG, "Google Sign-In cancelled or aborted: $detail", e)
+            val isConfigurationOrReauthFailure = detail.contains("reauth", ignoreCase = true) ||
+                detail.contains("28436", ignoreCase = true) ||
+                detail.contains("[16]", ignoreCase = true) ||
+                detail.contains("developer", ignoreCase = true) ||
+                detail.contains("10:", ignoreCase = true)
+            if (isConfigurationOrReauthFailure) {
+                onAuthError(
+                    "Google Sign-In failed ($detail). Ensure the app APK is signed with the Firebase-registered keystore SHA-1."
+                )
+            } else {
+                onAuthCancelled()
+            }
         } catch (e: Exception) {
             Log.e(AUTH_TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign-in failed. Please try again.")
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+            onAuthError("Sign-in failed: $detail")
         }
     }
 }
