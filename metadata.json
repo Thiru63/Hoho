@@ -1,0 +1,6 @@
+{
+  "name": "HoHo Tenant",
+  "description": "Tenant portal for HoHo PG Home Hostel — pay rent dues, submit notice period requests, and raise maintenance complaints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

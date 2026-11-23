@@ -1,0 +1,501 @@
+{
+  "entities": {
+    "TenantProfile": {
+      "title": "TenantProfile",
+      "description": "Tenancy profile for a HoHo PG Home Hostel resident.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tenant."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the tenant."
+        },
+        "email": {
+          "type": "string",
+          "description": "Tenant email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Tenant mobile phone number."
+        },
+        "propertyName": {
+          "type": "string",
+          "description": "HoHo PG / Hostel block or branch name."
+        },
+        "roomNumber": {
+          "type": "string",
+          "description": "Assigned room number."
+        },
+        "bedLabel": {
+          "type": "string",
+          "description": "Assigned bed identifier."
+        },
+        "sharingType": {
+          "type": "string",
+          "enum": ["SINGLE", "DOUBLE", "TRIPLE", "FOUR_SHARING"],
+          "description": "Room sharing category."
+        },
+        "monthlyRent": {
+          "type": "integer",
+          "description": "Monthly rent in INR."
+        },
+        "securityDeposit": {
+          "type": "integer",
+          "description": "Refundable security deposit in INR."
+        },
+        "rentDueDay": {
+          "type": "integer",
+          "description": "Day of month rent is due (1-28)."
+        },
+        "noticePeriodDays": {
+          "type": "integer",
+          "description": "Mandatory notice period in days."
+        },
+        "moveInDate": {
+          "type": "string",
+          "description": "ISO date of move-in (YYYY-MM-DD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "propertyName",
+        "roomNumber",
+        "sharingType",
+        "monthlyRent",
+        "securityDeposit",
+        "rentDueDay",
+        "noticePeriodDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TenantDue": {
+      "title": "TenantDue",
+      "description": "A rent or utility bill due entry for a tenant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tenant."
+        },
+        "billingMonth": {
+          "type": "string",
+          "description": "Billing cycle label such as November 2026."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["RENT", "ELECTRICITY", "WATER", "MAINTENANCE", "MESS", "SECURITY_DEPOSIT", "OTHER"],
+          "description": "Type of PG charge."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Base due amount in INR."
+        },
+        "lateFee": {
+          "type": "integer",
+          "description": "Late fee in INR if applicable."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "ISO due date (YYYY-MM-DD)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "OVERDUE", "PAID"],
+          "description": "Payment status."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["NONE", "UPI", "BANK_TRANSFER", "CARD", "CASH"],
+          "description": "Payment channel used."
+        },
+        "transactionRef": {
+          "type": "string",
+          "description": "UPI UTR or transaction reference number."
+        },
+        "receiptNumber": {
+          "type": "string",
+          "description": "Generated receipt identifier."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional payment or billing note."
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when marked paid via FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "billingMonth",
+        "category",
+        "amount",
+        "lateFee",
+        "dueDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TenantComplaint": {
+      "title": "TenantComplaint",
+      "description": "Maintenance or hostel service complaint raised by a tenant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tenant."
+        },
+        "ticketNumber": {
+          "type": "string",
+          "description": "Unique human-readable ticket code."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PLUMBING", "ELECTRICAL", "WIFI", "CLEANING", "FOOD", "SECURITY", "AC_APPLIANCE", "OTHER"],
+          "description": "Complaint category."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"],
+          "description": "Urgency level."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short summary of the issue."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the issue."
+        },
+        "roomLocation": {
+          "type": "string",
+          "description": "Room or common area location."
+        },
+        "preferredSlot": {
+          "type": "string",
+          "description": "Preferred technician visit time slot."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "WITHDRAWN"],
+          "description": "Current complaint ticket status."
+        },
+        "tenantFollowUp": {
+          "type": "string",
+          "description": "Optional follow-up note added by the tenant."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "ticketNumber",
+        "category",
+        "priority",
+        "title",
+        "description",
+        "roomLocation",
+        "preferredSlot",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoticePeriodRequest": {
+      "title": "NoticePeriodRequest",
+      "description": "Move-out notice period submission and checkout clearance checklist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tenant."
+        },
+        "requestNumber": {
+          "type": "string",
+          "description": "Human-readable notice request ID."
+        },
+        "requestedDate": {
+          "type": "string",
+          "description": "ISO date notice was submitted (YYYY-MM-DD)."
+        },
+        "moveOutDate": {
+          "type": "string",
+          "description": "ISO planned move-out date (YYYY-MM-DD)."
+        },
+        "noticeDays": {
+          "type": "integer",
+          "description": "Notice duration in days."
+        },
+        "reasonCategory": {
+          "type": "string",
+          "enum": ["JOB_RELOCATION", "COURSE_COMPLETED", "MOVING_WITH_FRIENDS", "PERSONAL", "ROOM_ISSUES", "OTHER"],
+          "description": "Primary move-out reason."
+        },
+        "reasonDetails": {
+          "type": "string",
+          "description": "Optional remarks about vacating."
+        },
+        "refundUpiOrBank": {
+          "type": "string",
+          "description": "UPI ID or bank details label for security deposit refund."
+        },
+        "estimatedDeposit": {
+          "type": "integer",
+          "description": "Security deposit on file in INR."
+        },
+        "pendingDuesAtRequest": {
+          "type": "integer",
+          "description": "Pending dues snapshot at submission in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED", "WITHDRAWN", "COMPLETED"],
+          "description": "Current status of the notice period request."
+        },
+        "checklistKeysDone": {
+          "type": "boolean",
+          "description": "Whether room keys handover is checked."
+        },
+        "checklistDuesDone": {
+          "type": "boolean",
+          "description": "Whether final dues settlement is checked."
+        },
+        "checklistMeterDone": {
+          "type": "boolean",
+          "description": "Whether electricity meter check is completed."
+        },
+        "checklistInspectionDone": {
+          "type": "boolean",
+          "description": "Whether room inspection is checked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "requestNumber",
+        "requestedDate",
+        "moveOutDate",
+        "noticeDays",
+        "reasonCategory",
+        "estimatedDeposit",
+        "pendingDuesAtRequest",
+        "status",
+        "checklistKeysDone",
+        "checklistDuesDone",
+        "checklistMeterDone",
+        "checklistInspectionDone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnboardingApplication": {
+      "title": "OnboardingApplication",
+      "description": "Tenant check-in and PG/Hostel onboarding form application submitted by a resident.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tenant."
+        },
+        "applicationNumber": {
+          "type": "string",
+          "description": "Human-readable onboarding application reference code."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full legal name of the applicant."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the applicant."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Primary mobile contact number."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "ISO date of birth (YYYY-MM-DD)."
+        },
+        "occupationOrCollege": {
+          "type": "string",
+          "description": "Company name or college/course details."
+        },
+        "idProofType": {
+          "type": "string",
+          "enum": ["AADHAAR", "PAN", "PASSPORT", "DRIVING_LICENSE", "COLLEGE_ID"],
+          "description": "Government or institutional ID type."
+        },
+        "idProofNumber": {
+          "type": "string",
+          "description": "Masked or reference ID document number."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "description": "Emergency guardian or parent name."
+        },
+        "emergencyRelation": {
+          "type": "string",
+          "enum": ["PARENT", "SIBLING", "SPOUSE", "GUARDIAN", "FRIEND"],
+          "description": "Relationship to emergency contact."
+        },
+        "emergencyContactPhone": {
+          "type": "string",
+          "description": "Emergency contact mobile number."
+        },
+        "permanentAddress": {
+          "type": "string",
+          "description": "Permanent home address."
+        },
+        "propertyName": {
+          "type": "string",
+          "description": "Preferred HoHo PG / Hostel block or branch."
+        },
+        "sharingType": {
+          "type": "string",
+          "enum": ["SINGLE", "DOUBLE", "TRIPLE", "FOUR_SHARING"],
+          "description": "Preferred room sharing type."
+        },
+        "preferredRoom": {
+          "type": "string",
+          "description": "Requested or allotted room/bed label."
+        },
+        "moveInDate": {
+          "type": "string",
+          "description": "Planned move-in ISO date (YYYY-MM-DD)."
+        },
+        "foodPreference": {
+          "type": "string",
+          "enum": ["VEG", "NON_VEG", "EGGITARIAN", "NO_MEALS"],
+          "description": "Hostel mess meal preference."
+        },
+        "monthlyRent": {
+          "type": "integer",
+          "description": "Agreed monthly rent in INR."
+        },
+        "securityDeposit": {
+          "type": "integer",
+          "description": "Agreed security deposit in INR."
+        },
+        "agreedToHouseRules": {
+          "type": "boolean",
+          "description": "Whether the tenant accepted HoHo PG house rules and notice policy."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED", "WITHDRAWN"],
+          "description": "Current onboarding application state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "applicationNumber",
+        "fullName",
+        "phone",
+        "occupationOrCollege",
+        "idProofType",
+        "idProofNumber",
+        "emergencyContactName",
+        "emergencyRelation",
+        "emergencyContactPhone",
+        "permanentAddress",
+        "propertyName",
+        "sharingType",
+        "moveInDate",
+        "foodPreference",
+        "monthlyRent",
+        "securityDeposit",
+        "agreedToHouseRules",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/TenantProfile"
+      },
+      "description": "Tenant profile and PG room details isolated to the authenticated tenant."
+    },
+    "/users/{userId}/dues/{dueId}": {
+      "schema": {
+        "$ref": "#/entities/TenantDue"
+      },
+      "description": "Tenant rent, utility, and hostel dues with payment receipts."
+    },
+    "/users/{userId}/complaints/{complaintId}": {
+      "schema": {
+        "$ref": "#/entities/TenantComplaint"
+      },
+      "description": "Tenant-raised maintenance and hostel service complaints."
+    },
+    "/users/{userId}/notice_requests/{noticeId}": {
+      "schema": {
+        "$ref": "#/entities/NoticePeriodRequest"
+      },
+      "description": "Tenant move-out notice period requests and checkout checklist."
+    },
+    "/users/{userId}/onboarding_applications/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/OnboardingApplication"
+      },
+      "description": "Tenant onboarding forms and KYC/room applications."
+    }
+  }
+}

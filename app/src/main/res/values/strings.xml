@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">HoHo Tenant</string>
+    <string name="brand_tagline">PG Home Hostel • Resident Portal</string>
+    <string name="sign_in_headline">Welcome Home to HoHo</string>
+    <string name="sign_in_subtitle">Pay rent dues, raise maintenance complaints, and track your notice period — all from one resident hub.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_dues">Dues</string>
+    <string name="nav_complaints">Complaints</string>
+    <string name="nav_notice">Notice</string>
+    <string name="cd_hoho_logo">HoHo PG Home Hostel Logo</string>
+    <string name="cd_profile_menu">Open tenant profile and settings</string>
+    <string name="cd_add_due">Add rent or utility due</string>
+    <string name="cd_raise_complaint">Raise a maintenance complaint</string>
+    <string name="cd_share_receipt">Share payment receipt</string>
+    <string name="cd_close_dialog">Close dialog</string>
+    <string name="dashboard_rent_summary">Rent Summary</string>
+    <string name="action_pay_rent">Pay Rent</string>
+    <string name="action_submit_notice">Submit Notice</string>
+    <string name="action_new_complaint">New Complaint</string>
+    <string name="onboarding_title">Onboarding Application</string>
+    <string name="action_fill_onboarding">Fill Onboarding Form</string>
+    <string name="action_view_onboarding">View Application</string>
+    <string name="cd_onboarding_back">Go back from onboarding application</string>
+</resources>

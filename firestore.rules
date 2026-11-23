@@ -1,0 +1,376 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidTenantProfile(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'fullName', 'propertyName', 'roomNumber',
+               'sharingType', 'monthlyRent', 'securityDeposit',
+               'rentDueDay', 'noticePeriodDays', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'fullName', 'email', 'phone', 'propertyName',
+               'roomNumber', 'bedLabel', 'sharingType', 'monthlyRent',
+               'securityDeposit', 'rentDueDay', 'noticePeriodDays',
+               'moveInDate', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 20)) &&
+             data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 100 &&
+             data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 30 &&
+             (!('bedLabel' in data) || data.bedLabel == null || (data.bedLabel is string && data.bedLabel.size() <= 30)) &&
+             data.sharingType in ['SINGLE', 'DOUBLE', 'TRIPLE', 'FOUR_SHARING'] &&
+             data.monthlyRent is int && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+             data.securityDeposit is int && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+             data.rentDueDay is int && data.rentDueDay >= 1 && data.rentDueDay <= 28 &&
+             data.noticePeriodDays is int && data.noticePeriodDays >= 0 && data.noticePeriodDays <= 180 &&
+             (!('moveInDate' in data) || data.moveInDate == null || (data.moveInDate is string && data.moveInDate.size() <= 30)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTenantDue(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'billingMonth', 'category', 'amount', 'lateFee',
+               'dueDate', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'billingMonth', 'category', 'amount', 'lateFee',
+               'dueDate', 'status', 'paymentMethod', 'transactionRef',
+               'receiptNumber', 'notes', 'paidAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.billingMonth is string && data.billingMonth.size() >= 1 && data.billingMonth.size() <= 40 &&
+             data.category in ['RENT', 'ELECTRICITY', 'WATER', 'MAINTENANCE', 'MESS', 'SECURITY_DEPOSIT', 'OTHER'] &&
+             data.amount is int && data.amount >= 1 && data.amount <= 500000 &&
+             data.lateFee is int && data.lateFee >= 0 && data.lateFee <= 50000 &&
+             data.dueDate is string && data.dueDate.size() >= 1 && data.dueDate.size() <= 30 &&
+             data.status in ['PENDING', 'OVERDUE', 'PAID'] &&
+             (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod in ['NONE', 'UPI', 'BANK_TRANSFER', 'CARD', 'CASH']) &&
+             (!('transactionRef' in data) || data.transactionRef == null || (data.transactionRef is string && data.transactionRef.size() <= 80)) &&
+             (!('receiptNumber' in data) || data.receiptNumber == null || (data.receiptNumber is string && data.receiptNumber.size() <= 50)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 300)) &&
+             (!('paidAt' in data) || data.paidAt == null || isValidTimestamp(data.paidAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTenantComplaint(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'ticketNumber', 'category', 'priority', 'title',
+               'description', 'roomLocation', 'preferredSlot', 'status',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'ticketNumber', 'category', 'priority', 'title',
+               'description', 'roomLocation', 'preferredSlot', 'status',
+               'tenantFollowUp', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.ticketNumber is string && data.ticketNumber.size() >= 1 && data.ticketNumber.size() <= 40 &&
+             data.category in ['PLUMBING', 'ELECTRICAL', 'WIFI', 'CLEANING', 'FOOD', 'SECURITY', 'AC_APPLIANCE', 'OTHER'] &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+             data.roomLocation is string && data.roomLocation.size() >= 1 && data.roomLocation.size() <= 60 &&
+             data.preferredSlot is string && data.preferredSlot.size() >= 1 && data.preferredSlot.size() <= 40 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'WITHDRAWN'] &&
+             (!('tenantFollowUp' in data) || data.tenantFollowUp == null || (data.tenantFollowUp is string && data.tenantFollowUp.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNoticeRequest(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'requestNumber', 'requestedDate', 'moveOutDate',
+               'noticeDays', 'reasonCategory', 'estimatedDeposit',
+               'pendingDuesAtRequest', 'status', 'checklistKeysDone',
+               'checklistDuesDone', 'checklistMeterDone', 'checklistInspectionDone',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'requestNumber', 'requestedDate', 'moveOutDate',
+               'noticeDays', 'reasonCategory', 'reasonDetails', 'refundUpiOrBank',
+               'estimatedDeposit', 'pendingDuesAtRequest', 'status',
+               'checklistKeysDone', 'checklistDuesDone', 'checklistMeterDone',
+               'checklistInspectionDone', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.requestNumber is string && data.requestNumber.size() >= 1 && data.requestNumber.size() <= 40 &&
+             data.requestedDate is string && data.requestedDate.size() >= 1 && data.requestedDate.size() <= 30 &&
+             data.moveOutDate is string && data.moveOutDate.size() >= 1 && data.moveOutDate.size() <= 30 &&
+             data.noticeDays is int && data.noticeDays >= 0 && data.noticeDays <= 180 &&
+             data.reasonCategory in ['JOB_RELOCATION', 'COURSE_COMPLETED', 'MOVING_WITH_FRIENDS', 'PERSONAL', 'ROOM_ISSUES', 'OTHER'] &&
+             (!('reasonDetails' in data) || data.reasonDetails == null || (data.reasonDetails is string && data.reasonDetails.size() <= 500)) &&
+             (!('refundUpiOrBank' in data) || data.refundUpiOrBank == null || (data.refundUpiOrBank is string && data.refundUpiOrBank.size() <= 120)) &&
+             data.estimatedDeposit is int && data.estimatedDeposit >= 0 && data.estimatedDeposit <= 1000000 &&
+             data.pendingDuesAtRequest is int && data.pendingDuesAtRequest >= 0 && data.pendingDuesAtRequest <= 1000000 &&
+             data.status in ['SUBMITTED', 'WITHDRAWN', 'COMPLETED'] &&
+             data.checklistKeysDone is bool &&
+             data.checklistDuesDone is bool &&
+             data.checklistMeterDone is bool &&
+             data.checklistInspectionDone is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOnboardingApplication(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'applicationNumber', 'fullName', 'phone',
+               'occupationOrCollege', 'idProofType', 'idProofNumber',
+               'emergencyContactName', 'emergencyRelation', 'emergencyContactPhone',
+               'permanentAddress', 'propertyName', 'sharingType',
+               'moveInDate', 'foodPreference', 'monthlyRent', 'securityDeposit',
+               'agreedToHouseRules', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'applicationNumber', 'fullName', 'email', 'phone',
+               'dateOfBirth', 'occupationOrCollege', 'idProofType', 'idProofNumber',
+               'emergencyContactName', 'emergencyRelation', 'emergencyContactPhone',
+               'permanentAddress', 'propertyName', 'sharingType', 'preferredRoom',
+               'moveInDate', 'foodPreference', 'monthlyRent', 'securityDeposit',
+               'agreedToHouseRules', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.applicationNumber is string && data.applicationNumber.size() >= 1 && data.applicationNumber.size() <= 40 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+             (!('dateOfBirth' in data) || data.dateOfBirth == null || (data.dateOfBirth is string && data.dateOfBirth.size() <= 30)) &&
+             data.occupationOrCollege is string && data.occupationOrCollege.size() >= 2 && data.occupationOrCollege.size() <= 120 &&
+             data.idProofType in ['AADHAAR', 'PAN', 'PASSPORT', 'DRIVING_LICENSE', 'COLLEGE_ID'] &&
+             data.idProofNumber is string && data.idProofNumber.size() >= 4 && data.idProofNumber.size() <= 40 &&
+             data.emergencyContactName is string && data.emergencyContactName.size() >= 2 && data.emergencyContactName.size() <= 100 &&
+             data.emergencyRelation in ['PARENT', 'SIBLING', 'SPOUSE', 'GUARDIAN', 'FRIEND'] &&
+             data.emergencyContactPhone is string && data.emergencyContactPhone.size() >= 7 && data.emergencyContactPhone.size() <= 20 &&
+             data.permanentAddress is string && data.permanentAddress.size() >= 5 && data.permanentAddress.size() <= 250 &&
+             data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 100 &&
+             data.sharingType in ['SINGLE', 'DOUBLE', 'TRIPLE', 'FOUR_SHARING'] &&
+             (!('preferredRoom' in data) || data.preferredRoom == null || (data.preferredRoom is string && data.preferredRoom.size() <= 40)) &&
+             data.moveInDate is string && data.moveInDate.size() >= 1 && data.moveInDate.size() <= 30 &&
+             data.foodPreference in ['VEG', 'NON_VEG', 'EGGITARIAN', 'NO_MEALS'] &&
+             data.monthlyRent is int && data.monthlyRent >= 0 && data.monthlyRent <= 500000 &&
+             data.securityDeposit is int && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+             data.agreedToHouseRules is bool &&
+             data.status in ['SUBMITTED', 'WITHDRAWN'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- TENANT PROFILE (/users/{userId}) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidTenantProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidTenantProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'email', 'phone', 'propertyName',
+                         'roomNumber', 'bedLabel', 'sharingType', 'monthlyRent',
+                         'securityDeposit', 'rentDueDay', 'noticePeriodDays',
+                         'moveInDate', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- TENANT DUES (/users/{userId}/dues/{dueId}) ---
+      match /dues/{dueId} {
+        allow get: if isOwner(userId) && isValidId(dueId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dueId) &&
+                         isValidTenantDue(incoming(), userId) &&
+                         incoming().status in ['PENDING', 'OVERDUE'];
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dueId) &&
+                         isValidTenantDue(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'PAID' && (
+                           // Action 1: Pay Due (transitions to PAID with receipt metadata)
+                           (
+                             incoming().status == 'PAID' &&
+                             incoming().paymentMethod in ['UPI', 'BANK_TRANSFER', 'CARD', 'CASH'] &&
+                             'paidAt' in incoming() && incoming().paidAt != null &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'paymentMethod', 'transactionRef',
+                               'receiptNumber', 'notes', 'paidAt', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action 2: Edit Unpaid Due details
+                           (
+                             incoming().status in ['PENDING', 'OVERDUE'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'billingMonth', 'category', 'amount', 'lateFee',
+                               'dueDate', 'status', 'notes', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isOwner(userId) &&
+                         isValidId(dueId) &&
+                         existing().status != 'PAID';
+      }
+
+      // --- TENANT COMPLAINTS (/users/{userId}/complaints/{complaintId}) ---
+      match /complaints/{complaintId} {
+        allow get: if isOwner(userId) && isValidId(complaintId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(complaintId) &&
+                         isValidTenantComplaint(incoming(), userId) &&
+                         incoming().status == 'OPEN';
+
+        allow update: if isOwner(userId) &&
+                         isValidId(complaintId) &&
+                         isValidTenantComplaint(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().ticketNumber == existing().ticketNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status in ['OPEN', 'IN_PROGRESS'] && (
+                           // Action 1: Add follow-up note or update priority/visit slot
+                           (
+                             incoming().status in ['OPEN', 'IN_PROGRESS'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'priority', 'preferredSlot', 'tenantFollowUp', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action 2: Confirm resolution or withdraw complaint
+                           (
+                             incoming().status in ['RESOLVED', 'WITHDRAWN'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'tenantFollowUp', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      // --- NOTICE PERIOD REQUESTS (/users/{userId}/notice_requests/{noticeId}) ---
+      match /notice_requests/{noticeId} {
+        allow get: if isOwner(userId) && isValidId(noticeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noticeId) &&
+                         isValidNoticeRequest(incoming(), userId) &&
+                         incoming().status == 'SUBMITTED';
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noticeId) &&
+                         isValidNoticeRequest(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().requestNumber == existing().requestNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'SUBMITTED' && (
+                           // Action 1: Update checkout clearance checklist or refund details
+                           (
+                             incoming().status == 'SUBMITTED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'checklistKeysDone', 'checklistDuesDone',
+                               'checklistMeterDone', 'checklistInspectionDone',
+                               'refundUpiOrBank', 'reasonDetails', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action 2: Withdraw or complete notice request
+                           (
+                             incoming().status in ['WITHDRAWN', 'COMPLETED'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      // --- ONBOARDING APPLICATIONS (/users/{userId}/onboarding_applications/{applicationId}) ---
+      match /onboarding_applications/{applicationId} {
+        allow get: if isOwner(userId) && isValidId(applicationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(applicationId) &&
+                         isValidOnboardingApplication(incoming(), userId) &&
+                         incoming().status == 'SUBMITTED' &&
+                         incoming().agreedToHouseRules == true;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(applicationId) &&
+                         isValidOnboardingApplication(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().applicationNumber == existing().applicationNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'SUBMITTED' && (
+                           // Action 1: Edit submitted onboarding details
+                           (
+                             incoming().status == 'SUBMITTED' &&
+                             incoming().agreedToHouseRules == true &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'fullName', 'email', 'phone', 'dateOfBirth',
+                               'occupationOrCollege', 'idProofType', 'idProofNumber',
+                               'emergencyContactName', 'emergencyRelation', 'emergencyContactPhone',
+                               'permanentAddress', 'propertyName', 'sharingType',
+                               'preferredRoom', 'moveInDate', 'foodPreference',
+                               'monthlyRent', 'securityDeposit', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action 2: Withdraw application
+                           (
+                             incoming().status == 'WITHDRAWN' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+    }
+  }
+}
