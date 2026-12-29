@@ -1,6 +1,6 @@
-# HoHo Tenant
+# Tenant Manager
 
-HoHo Tenant is an Android application for tenants living in PG, hostel, or shared-home properties managed by HoHo. It provides a tenant-side dashboard for rent and utility dues, maintenance complaints, move-out notice requests, onboarding applications, and profile management.
+Tenant Manager is an Android application for tenants living in PG, hostel, or shared-home properties managed by HoHo. It provides a tenant-side dashboard for rent and utility dues, maintenance complaints, move-out notice requests, onboarding applications, and profile management.
 
 The app uses Kotlin and Jetpack Compose for the UI and Firebase Authentication and Cloud Firestore for identity and real-time data.
 
